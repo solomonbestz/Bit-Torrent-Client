@@ -4,17 +4,24 @@ import time
 from torrent import Torrent
 from tracker import Tracker
 from peer import Peer
+import requests
 
 
 class BitTorrentClient:
-    def __init__(self, torrent_file, download_path="./downloads"):
-        self.torrent = Torrent(torrent_file)
+    def __init__(self, torrent_file_or_url, download_path="./downloads"):
+
+        if torrent_file_or_url.startswith(("http://", 'https://')):
+            self.torrent_file = self._download_torrent_file(torrent_file_or_url)
+        else:
+            self.torrent_file = torrent_file_or_url
+
+        self.torrent = Torrent(self.torrent_file)
         self.tracker = Tracker(self.torrent)
         self.download_path = download_path
         self.peers = []
         self.pieces = []
         self.downloaded_pieces = set()
-        self.total_pieces = self.calculate_total_pieces()
+        self.total_pieces = self._calculate_total_pieces()
 
 
         # Initiaalize piece status
@@ -22,6 +29,21 @@ class BitTorrentClient:
 
         # Create download directory
         os.makedirs(download_path, exist_ok=True)
+
+    def _download_torrent_file(self, url):
+        """Download .torrent file from URL"""
+        local_path = "download.torrent"
+        print(f"Downloading torrent file from {url}...")
+
+        response = requests.get(url)
+        response.raise_for_status()
+
+        with open(local_path, 'wb') as f:
+            f.write(response.content)
+
+        print(f"Torrent file saved as: {local_path}")
+        return local_path
+
 
     def _calculate_total_pieces(self):
         """Calculate total number of pieces in torrent"""
@@ -209,5 +231,5 @@ class BitTorrentClient:
 
 
 if __name__=="__main__":
-    client = BitTorrentClient("")
+    client = BitTorrentClient("https://webtorrent.io/torrents/big-buck-bunny.torrent")
     client.start_download()

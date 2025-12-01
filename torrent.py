@@ -1,13 +1,12 @@
 import bencodepy
 import hashlib
-import re
 
 
 class Torrent:
     def __init__(self, torrent_file):
-        self,torrent_file = torrent_file
+        self.torrent_file = torrent_file
         self.data = self._parse_torrent_file()
-        self.info_hash = self.calculate_info_hash()
+        self.info_hash = self._calculate_info_hash()
         self.peer_id = self._generate_peer_id()
 
     def _parse_torrent_file(self):
@@ -23,6 +22,10 @@ class Torrent:
     def _generate_peer_id(self):
         """Generate a unique ID for this client"""
         return '-PC0001-' + ''.join([str(i) for i in range(12)])
+
+    def get_announce_url(self):
+        """Get the tracker URL from torrent file"""
+        return self.data[b'announce'].decode('utf-8')
 
     def get_piece_length(self):
         """Get the size of each piece in bytes"""
